@@ -7,6 +7,7 @@ import rateLimit from "express-rate-limit";
 import corsOptions from "./config/cors";
 import notFound from "./middleware/notFound";
 import errorHandler from "./middleware/errorHandler";
+import calendarRoutes from "./routes/calendar.routes";
 
 const app = express();
 
@@ -46,7 +47,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 // API routes will be mounted here
-
+app.use("/api/v1/integrations/google", calendarRoutes);
 // 404 handler
 app.use(notFound);
 
