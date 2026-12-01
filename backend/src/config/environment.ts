@@ -23,6 +23,15 @@ const envSchema = z.object({
     GOOGLE_REDIRECT_URI: z.string().url(
         "Google Redirect URI must be a valid URL"
     ),
+    BREVO_API_KEY: z.string().min(1, "Brevo API Key is required"),
+
+    BREVO_SENDER_EMAIL: z
+    .string()
+    .email("Invalid Brevo sender email"),
+
+    BREVO_SENDER_NAME: z
+    .string()
+    .min(1, "Brevo sender name is required"),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

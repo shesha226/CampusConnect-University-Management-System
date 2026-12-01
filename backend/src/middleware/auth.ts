@@ -1,12 +1,15 @@
 import type { Request, Response, NextFunction } from "express";
 
-import { verifyAccessToken } from "../utils/jwt";
+import {
+    verifyAccessToken,
+    type UserRole,
+} from "../utils/jwt";
 import { AUTH_COOKIE_NAME } from "../utils/cookie";
 import AppError from "../utils/AppError";
 
 export interface AuthPayload {
     sub: string;
-    role: "student" | "teacher" | "admin";
+    role: UserRole;
 }
 
 export function authenticate(

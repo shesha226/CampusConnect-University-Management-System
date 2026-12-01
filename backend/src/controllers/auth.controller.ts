@@ -36,6 +36,8 @@ function createToken(user: {
     );
 }
 
+import { normalizeMobileNumber } from "../utils/mobileNumber";
+
 export async function register(req: Request, res: Response) {
   const parsed = registerSchema.safeParse(req.body);
 
@@ -49,38 +51,73 @@ export async function register(req: Request, res: Response) {
       })),
     });
   }
-    try {
-    const { username, email, password, role } = parsed.data;
 
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
+  try {
+    const {
+      username,
+      email,
+      mobileNumber,
+      password,
+      role,
+    } = parsed.data;
+
+    // Normalize mobile number
+    const normalizedMobile = normalizeMobileNumber(mobileNumber);
+
+    if (!normalizedMobile) {
       return res.status(400).json({
+        success: false,
+        message: "Invalid Sri Lankan mobile number",
+      });
+    }
+
+    // Check existing email
+    const existingUser = await User.findOne({ email });
+
+    if (existingUser) {
+      return res.status(409).json({
         success: false,
         message: "User with this email already exists",
       });
-        }
-        const hashedPassword = await bcrypt.hash(password, 10);
+    }
 
-        const newUser = await User.create({
-            username,
-            email,
-            password: hashedPassword,
-            role,
-        });
+    // Check existing mobile number
+    const existingMobile = await User.findOne({
+      mobileNumber: normalizedMobile,
+    });
 
-        const token = createToken(newUser);
-        setAuthCookie(res, token);
+    if (existingMobile) {
+      return res.status(409).json({
+        success: false,
+        message: "Mobile number is already registered",
+      });
+    }
 
-        return res.status(201).json({
-            success: true,
-            message: "User registered successfully",
-            user: {
-                username: newUser.username,
-                email: newUser.email,
-                role: newUser.role,
-            },
-        });
-    } catch (error: unknown) {
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const newUser = await User.create({
+      username,
+      email,
+      mobileNumber: normalizedMobile,
+      password: hashedPassword,
+      role,
+    });
+
+    const token = createToken(newUser);
+    setAuthCookie(res, token);
+
+    return res.status(201).json({
+      success: true,
+      message: "User registered successfully",
+      user: {
+        username: newUser.username,
+        email: newUser.email,
+        mobileNumber: newUser.mobileNumber,
+        role: newUser.role,
+      },
+    });
+
+  } catch (error: unknown) {
     if (
       error &&
       typeof error === "object" &&
@@ -89,18 +126,18 @@ export async function register(req: Request, res: Response) {
     ) {
       return res.status(409).json({
         success: false,
-        message: "Unable to register with these details",
+        message: "Email or mobile number already registered",
       });
-        }
-        
-        console.error("Error during registration:");
-        return res.status(500).json({
-            success: false,
-            message: "Internal Server Error",
-        });
     }
-}
 
+    console.error("Error during registration:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+}
 export async function login(req: Request, res: Response) {
     const parsed = loginSchema.safeParse(req.body);
 
@@ -116,21 +153,39 @@ export async function login(req: Request, res: Response) {
     }
 
     try {
-        const { email, password } = parsed.data;
+        const { identifier, password } = parsed.data;
 
-        const user = await User.findOne({ email }).select("+password");
+        let user;
+
+        // Check whether identifier is an email or mobile number
+        if (z.string().email().safeParse(identifier).success) {
+            user = await User.findOne({
+                email: identifier.toLowerCase().trim(),
+            }).select("+password");
+        } else {
+            const normalizedMobile = normalizeMobileNumber(identifier);
+
+            user = await User.findOne({
+                mobileNumber: normalizedMobile,
+            }).select("+password");
+        }
+
         if (!user || !user.isActive) {
             return res.status(401).json({
                 success: false,
-                message: "Invalid email or password",
+                message: "Invalid email/mobile number or password",
             });
         }
 
-        const isPasswordValid = await bcrypt.compare(password, user.password);
+        const isPasswordValid = await bcrypt.compare(
+            password,
+            user.password
+        );
+
         if (!isPasswordValid) {
             return res.status(401).json({
                 success: false,
-                message: "Invalid email or password",
+                message: "Invalid email/mobile number or password",
             });
         }
 
@@ -142,18 +197,27 @@ export async function login(req: Request, res: Response) {
             user: {
                 username: user.username,
                 email: user.email,
+                mobileNumber: user.mobileNumber,
                 role: user.role,
             },
         });
+
     } catch (error) {
+        if (error instanceof AppError) {
+            return res.status(error.statusCode).json({
+                success: false,
+                message: error.message,
+            });
+        }
+
         console.error("Error during login:", error);
+
         return res.status(500).json({
             success: false,
             message: "Internal Server Error",
         });
     }
 }
-
 
 export async function logout(req: Request, res: Response) {
     res.clearCookie("campusconnect_token", {

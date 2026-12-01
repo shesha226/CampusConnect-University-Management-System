@@ -22,6 +22,15 @@ const userSchema = new Schema(
         "Please provide a valid email address",
       ],
     },
+    mobileNumber: {
+      type: String,
+      required: true,
+      trim: true,
+      index: {
+        unique: true,
+        partialFilterExpression: { mobileNumber: { $exists: true } },
+      }
+    },
 
     password: {
       type: String,
