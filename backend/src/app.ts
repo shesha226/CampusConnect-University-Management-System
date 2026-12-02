@@ -10,6 +10,7 @@ import errorHandler from "./middleware/errorHandler";
 import calendarRoutes from "./routes/calendar.routes";
 import authRoutes from "./routes/auth.routes";
 import resultRoutes from "./routes/result.routes";
+import userRoutes from "./routes/user.routes";
 
 const app = express();
 
@@ -50,10 +51,9 @@ app.get("/api/health", (_req, res) => {
 
 // API routes will be mounted here
 app.use("/api/v1/integrations/google", calendarRoutes);
-// API routes
 app.use("/api/v1/auth", authRoutes);
-// API routes
 app.use("/api/v1/results", resultRoutes);
+app.use("/api/v1/users", userRoutes);
 // 404 handler
 app.use(notFound);
 

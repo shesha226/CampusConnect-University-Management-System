@@ -39,8 +39,7 @@ interface RegisterInput {
 }
 
 interface LoginInput {
-  email?: string;
-  mobileNumber?: string;
+  identifier: string;
   password: string;
 }
 
@@ -124,29 +123,27 @@ export const registerUser = async (data: RegisterInput) => {
   };
 };
 
+
+
 // Login using email OR mobile number
 export const loginUser = async (data: LoginInput) => {
-  const hasEmail = Boolean(data.email?.trim());
-  const hasMobileNumber = Boolean(data.mobileNumber?.trim());
+  const identifier = data.identifier.trim();
 
-  if (hasEmail === hasMobileNumber) {
-    throw new AppError(
-      "Provide either email or mobile number to login",
-      400
-    );
+  if (!identifier) {
+    throw new AppError("Email or mobile number is required", 400);
   }
 
-  // Find user using email or mobile number
+  // Determine whether identifier is an email or mobile number
+  const isEmail = identifier.includes("@");
+
   let user: Awaited<ReturnType<typeof findUserByEmailWithPassword>>;
 
-  if (hasEmail) {
-    const normalizedEmail = data.email!.trim().toLowerCase();
+  if (isEmail) {
+    const normalizedEmail = identifier.toLowerCase();
 
     user = await findUserByEmailWithPassword(normalizedEmail);
   } else {
-    const normalizedMobileNumber = normalizeMobileNumber(
-      data.mobileNumber!
-    );
+    const normalizedMobileNumber = normalizeMobileNumber(identifier);
 
     user = await findUserByMobileNumberWithPassword(
       normalizedMobileNumber
@@ -185,6 +182,7 @@ export const loginUser = async (data: LoginInput) => {
     token,
   };
 };
+
 
 // Get current authenticated user
 export const getCurrentUser = async (userId: string) => {

@@ -8,8 +8,8 @@ export const registerSchema = z.object({
     role: z.enum(["student", "teacher", "admin"]).default("student"),
 });
 
+
 export const loginSchema = z.object({
-    email: z.string().email().trim().transform((val) => val.toLowerCase()),
-    mobileNumber: z.string().min(10).max(15).optional(),
-    password: z.string().min(6),
+  identifier: z.string().trim().min(1, "Email or mobile number is required"),
+  password: z.string().min(6),
 });

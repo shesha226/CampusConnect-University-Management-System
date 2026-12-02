@@ -1,12 +1,19 @@
 
 import User, { type UserType } from "../models/User";
 
-// Find user by email without password
+// Get all users (exclude passwords)
+export const findAllUsers = async () => {
+  return User.find()
+    .select("-password")
+    .sort({ createdAt: -1 });
+};
+
+// Find user by email
 export const findUserByEmail = async (email: string) => {
   return User.findOne({ email });
 };
 
-// Find user by mobile number without password
+// Find user by mobile number
 export const findUserByMobileNumber = async (mobileNumber: string) => {
   return User.findOne({ mobileNumber });
 };
@@ -28,7 +35,7 @@ export const findUserById = async (id: string) => {
   return User.findById(id);
 };
 
-// Create a new user
+// Create user (used by Auth registration)
 export const createUser = async (
   userData: Pick<
     UserType,
@@ -36,4 +43,26 @@ export const createUser = async (
   >
 ) => {
   return User.create(userData);
+};
+
+// Update user details
+export const updateUserById = async (
+  id: string,
+  updateData: Partial<
+    Pick<UserType, "username" | "email" | "mobileNumber" | "role">
+  >
+) => {
+  return User.findByIdAndUpdate(id, updateData, {
+    new: true,
+    runValidators: true,
+  });
+};
+
+// Deactivate user instead of permanently deleting
+export const deactivateUserById = async (id: string) => {
+  return User.findByIdAndUpdate(
+    id,
+    { isActive: false },
+    { new: true }
+  );
 };

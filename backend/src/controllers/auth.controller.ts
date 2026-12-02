@@ -2,6 +2,8 @@ import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User";
+import AppError from "../utils/AppError";
+import { z } from "zod";
 
 import { loginSchema, registerSchema } from "../validators/auth.validators";
 const ONE_DAY = 24 * 60 * 60; // 1 day in seconds
@@ -53,13 +55,12 @@ export async function register(req: Request, res: Response) {
   }
 
   try {
-    const {
-      username,
-      email,
-      mobileNumber,
-      password,
-      role,
-    } = parsed.data;
+   const {
+  username,
+  email,
+  mobileNumber,
+  password,
+} = parsed.data;
 
     // Normalize mobile number
     const normalizedMobile = normalizeMobileNumber(mobileNumber);
@@ -96,12 +97,12 @@ export async function register(req: Request, res: Response) {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const newUser = await User.create({
-      username,
-      email,
-      mobileNumber: normalizedMobile,
-      password: hashedPassword,
-      role,
-    });
+  username,
+  email: email.trim().toLowerCase(),
+  mobileNumber: normalizedMobile,
+  password: hashedPassword,
+  role: "Student",
+});
 
     const token = createToken(newUser);
     setAuthCookie(res, token);
