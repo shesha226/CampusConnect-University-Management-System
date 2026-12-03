@@ -11,6 +11,7 @@ import calendarRoutes from "./routes/calendar.routes";
 import authRoutes from "./routes/auth.routes";
 import resultRoutes from "./routes/result.routes";
 import userRoutes from "./routes/user.routes";
+import enrollmentRoutes from "./routes/enrollment.routes";
 
 const app = express();
 
@@ -54,6 +55,7 @@ app.use("/api/v1/integrations/google", calendarRoutes);
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/results", resultRoutes);
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/enrollments", enrollmentRoutes);
 // 404 handler
 app.use(notFound);
 
